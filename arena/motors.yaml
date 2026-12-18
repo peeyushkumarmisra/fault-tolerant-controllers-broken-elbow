@@ -1,0 +1,15 @@
+# motors.yaml: tells ros2_control to read all four joints and to accept torque for them.
+controller_manager:
+    ros__parameters:
+        # same as fixed.control.rate_hz in params.yaml; the referee stops if they differ
+        update_rate: 1000
+        joint_state_broadcaster:
+            type: joint_state_broadcaster/JointStateBroadcaster
+        torque:
+            type: forward_command_controller/ForwardCommandController
+
+# --- Torque goes straight to the joints ---
+torque:
+    ros__parameters:
+        joints: [base, shoulder, elbow_pitch, elbow_side]
+        interface_name: effort

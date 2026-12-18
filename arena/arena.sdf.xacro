@@ -1,0 +1,71 @@
+<?xml version="1.0"?>
+<!-- arena.sdf.xacro: the Gazebo world: floor, light and a disc that marks the shared middle.
+     The launch file adds the ten arms. -->
+<sdf version="1.10" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- Numbers: all from params.yaml -->
+    <xacro:arg name="params_file" default="../params.yaml"/>
+    <xacro:property name="fixed" value="${xacro.load_yaml('$(arg params_file)')['fixed']}"/>
+    <xacro:property name="middle" value="${fixed['layout']['middle_radius_m']}"/>
+
+    <world name="arena">
+
+        <!-- Physics: one step per control step -->
+        <physics name="exact" type="dart">
+            <max_step_size>${1.0 / fixed['control']['rate_hz']}</max_step_size>
+            <real_time_factor>1.0</real_time_factor>
+        </physics>
+        <gravity>0 0 ${-fixed['arm']['gravity_m_s2']}</gravity>
+
+        <!-- Plugins: motion, adding models, sending the picture to the window, crashes -->
+        <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+        <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+        <plugin filename="gz-sim-scene-broadcaster-system"
+                name="gz::sim::systems::SceneBroadcaster"/>
+        <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"/>
+
+        <!-- Light -->
+        <light name="sun" type="directional">
+            <pose>0 0 10 0 0 0</pose>
+            <cast_shadows>true</cast_shadows>
+            <diffuse>0.9 0.9 0.9 1</diffuse>
+            <specular>0.2 0.2 0.2 1</specular>
+            <direction>-0.4 0.2 -0.9</direction>
+        </light>
+
+        <!-- Floor -->
+        <model name="floor">
+            <static>true</static>
+            <link name="floor">
+                <collision name="floor">
+                    <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+                </collision>
+                <visual name="floor">
+                    <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+                    <material>
+                        <ambient>0.85 0.85 0.85 1</ambient>
+                        <diffuse>0.85 0.85 0.85 1</diffuse>
+                    </material>
+                </visual>
+            </link>
+        </model>
+
+        <!-- Shared middle: only a mark on the floor, nothing can hit it -->
+        <model name="shared_middle">
+            <static>true</static>
+            <pose>0 0 0.005 0 0 0</pose>
+            <link name="disc">
+                <visual name="disc">
+                    <geometry>
+                        <cylinder><radius>${middle}</radius><length>0.01</length></cylinder>
+                    </geometry>
+                    <material>
+                        <ambient>0.98 0.78 0.46 1</ambient>
+                        <diffuse>0.98 0.78 0.46 1</diffuse>
+                    </material>
+                </visual>
+            </link>
+        </model>
+
+    </world>
+</sdf>
