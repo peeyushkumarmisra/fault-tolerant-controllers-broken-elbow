@@ -1,0 +1,28 @@
+# pyproject.toml: settings for Black, Ruff and pytest. Python packages live in requirements.txt.
+# --- Baseline ---
+[tool.black] # :ST:
+line-length = 99 # :ST:
+target-version = ["py312"] # :ST:
+# compact: Black joins short collections onto one line even with a trailing comma
+skip-magic-trailing-comma = true # :ST:
+
+[tool.ruff] # :ST:
+line-length = 99 # :ST:
+target-version = "py312" # :ST:
+
+[tool.ruff.lint] # :ST:
+# PLR2004 flags raw numbers in comparisons, backing the "no hard-coded numbers" rule
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "PLR2004"] # :ST:
+
+[tool.ruff.lint.isort] # :ST:
+# matches Black's compact mode when sorting imports
+split-on-trailing-comma = false # :ST:
+
+[tool.pytest.ini_options] # :ST:
+# every test sits beside the code it checks
+testpaths = ["controllers", "arena", "evaluation"] # :SP:
+# tag GPU-only tests with @pytest.mark.gpu; CI on GitHub has no GPU and skips them
+markers = ["gpu: needs the GTX 1650"] # :ST:
+# --- Project additions ---
+# lets every test import controllers/, arena/ and evaluation/
+pythonpath = ["."] # :SP:

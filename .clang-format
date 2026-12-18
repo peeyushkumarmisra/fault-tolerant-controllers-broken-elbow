@@ -1,0 +1,14 @@
+# .clang-format: C++ formatting rules: Google base, 4-space indent, 100 columns.
+# --- Baseline ---
+BasedOnStyle: Google # :ST:
+Standard: c++17 # :ST:
+IndentWidth: 4 # :ST:
+TabWidth: 4 # :ST:
+UseTab: Never # :ST:
+ColumnLimit: 100 # :ST:
+# public:/private: sit 2 spaces in, halfway between the class and its members
+AccessModifierOffset: -2 # :ST:
+# always "int* p", never "int *p"
+DerivePointerAlignment: false # :ST:
+PointerAlignment: Left # :ST:
+# --- Project additions ---

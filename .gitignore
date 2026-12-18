@@ -1,0 +1,61 @@
+# .gitignore: keeps build output, caches, data, secrets and private notes out of Git.
+
+# --- Baseline ---
+# :ST: ROS 2 / colcon build output
+build/
+install/
+log/
+
+# :ST: Python caches and virtual envs
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# :ST: C++ and Rust build output outside colcon
+cmake-build-*/
+target/
+
+# :ST: data and training output: too big for Git
+datasets/
+rosbags/
+checkpoints/
+runs/
+wandb/
+
+# :ST: secrets
+.env
+.env.*
+.venv
+.venv.*
+
+# :ST: private notes: step log, never pushed
+.private/
+
+# :ST: coding agents: personal settings stay on this machine
+.claude/settings.local.json
+CLAUDE.local.md
+
+# :ST: OS and editor junk
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+*.swp
+
+# --- Project additions ---
+
+# :SP: raw logs of every run: the scoreboard rebuilds its tables and plots from them
+results/**/timeseries.csv
+results/**/meta.json
+
+# :SP: MATLAB and Simulink leftovers
+slprj/
+*.slxc
+*.asv
+*.autosave
+
+# :SP: plots from the tuning bench, remade by every try
+results/tuning/

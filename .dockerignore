@@ -1,0 +1,10 @@
+# .dockerignore: sends nothing to the image build except the files the Dockerfile copies.
+
+# --- Baseline ---
+# :ST: ignore everything (Git, caches, build output, datasets, secrets, private notes)
+*
+
+# :ST: then allow back only what the Dockerfile COPYs
+!requirements.txt
+
+# --- Project additions ---

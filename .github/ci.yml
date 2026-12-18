@@ -1,0 +1,77 @@
+# ==========================================================================================
+# CI: SWITCHED OFF FOR NOW. Everything below this box is commented out, so GitHub runs nothing.
+# To switch it on later: in VS Code select every line below this box, press Ctrl+/ to
+# uncomment, then move this file to .github/workflows/ci.yml and push.
+# ==========================================================================================
+
+# # ci.yml: on every push, GitHub checks formatting and runs all tests inside the dev image.
+# # --- Baseline ---
+# name: CI # :ST:
+
+# # pushes that only change Markdown (README, notes, logs) skip CI
+# on: # :ST:
+#     push: # :ST:
+#         paths-ignore: ["**.md"] # :ST:
+#     pull_request: # :ST:
+#         paths-ignore: ["**.md"] # :ST:
+#     # adds a "Run workflow" button in the Actions tab, for a manual run
+#     workflow_dispatch: # :ST:
+
+# # read-only access to the code is all CI needs
+# permissions: # :ST:
+#     contents: read # :ST:
+
+# # a newer push cancels the older run that is still going
+# concurrency: # :ST:
+#     group: ci-${{ github.ref }} # :ST:
+#     cancel-in-progress: true # :ST:
+
+# jobs: # :ST:
+#     # the same checks as the local commit hook, on every file
+#     lint: # :ST:
+#         runs-on: ubuntu-24.04 # :ST:
+#         steps: # :ST:
+#             -   uses: actions/checkout@v7 # :ST:
+#             -   uses: actions/setup-python@v7 # :ST:
+#                 with: # :ST:
+#                     python-version: "3.12" # :ST:
+#             # installs the pre-commit version pinned in requirements.txt
+#             -   run: pip install "$(grep -oE '^pre-commit==[^ ]+' requirements.txt)" # :ST:
+#             -   run: pre-commit run --all-files --show-diff-on-failure # :ST:
+
+#     # builds the image from .devcontainer/Dockerfile, then runs every test inside it
+#     test: # :ST:
+#         runs-on: ubuntu-24.04 # :ST:
+#         steps: # :ST:
+#             -   uses: actions/checkout@v7 # :ST:
+#             -   uses: docker/setup-buildx-action@v4 # :ST:
+#             # cached between runs: rebuilds only when the Dockerfile or requirements.txt change
+#             -   uses: docker/build-push-action@v7 # :ST:
+#                 with: # :ST:
+#                     context: . # :ST:
+#                     file: .devcontainer/Dockerfile # :ST:
+#                     tags: dev-image # :ST:
+#                     load: true # :ST:
+#                     cache-from: type=gha # :ST:
+#                     cache-to: type=gha,mode=max # :ST:
+#             # ROS packages in src/: colcon runs their pytest and GTest tests. tests/: pytest.
+#             # Each part runs only once its folder exists, so a brand-new project passes.
+#             # GitHub has no GPU, so tests marked @pytest.mark.gpu are skipped.
+#             # pytest exit code 5 means "no tests yet", which is fine.
+#             -   run: | # :ST:
+#                     docker run --rm -v "$PWD":/ws -w /ws dev-image bash -c ' # :ST:
+#                         set -e # :ST:
+#                         source /opt/ros/jazzy/setup.bash # :ST:
+#                         if [ -d src ]; then # :ST:
+#                             apt-get update -qq # :ST:
+#                             rosdep update # :ST:
+#                             rosdep install --from-paths src --ignore-src -y -r # :ST:
+#                             colcon build # :ST:
+#                             colcon test --pytest-args -m "not gpu" # :ST:
+#                             colcon test-result --verbose # :ST:
+#                         fi # :ST:
+#                         if [ -d tests ]; then # :ST:
+#                             pytest -m "not gpu" tests || [ $? -eq 5 ] # :ST:
+#                         fi # :ST:
+#                     ' # :ST:
+# # --- Project additions ---

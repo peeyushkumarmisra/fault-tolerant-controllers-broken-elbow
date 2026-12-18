@@ -1,0 +1,18 @@
+# .clang-tidy: C++ lint rules that flag likely bugs, slow code and bad habits.
+# --- Baseline ---
+# readability-magic-numbers backs the "no raw numbers in source" rule
+Checks: >- # :ST:
+    -*,
+    bugprone-*,
+    -bugprone-easily-swappable-parameters,
+    clang-analyzer-*,
+    modernize-*,
+    -modernize-use-trailing-return-type,
+    performance-*,
+    readability-*,
+    -readability-identifier-length
+WarningsAsErrors: "" # :ST:
+# only report problems in your own headers, not ROS or system ones
+HeaderFilterRegex: "(controllers|arena)/.*" # :SP:
+FormatStyle: file # :ST:
+# --- Project additions ---

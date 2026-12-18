@@ -1,0 +1,7 @@
+# .rustfmt.toml: Rust formatting rules: 4-space indent, 100 columns, LF line endings.
+# --- Baseline ---
+max_width = 100 # :ST:
+tab_spaces = 4 # :ST:
+hard_tabs = false # :ST:
+newline_style = "Unix" # :ST:
+# --- Project additions ---

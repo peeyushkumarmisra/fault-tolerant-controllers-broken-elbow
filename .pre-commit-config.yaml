@@ -1,0 +1,33 @@
+# .pre-commit-config.yaml: formats and checks staged files before every commit.
+# --- Baseline ---
+repos: # :ST:
+    -   repo: https://github.com/pre-commit/pre-commit-hooks # :ST:
+        rev: v6.0.0 # :ST:
+        hooks: # :ST:
+            -   id: trailing-whitespace # :ST:
+            -   id: end-of-file-fixer # :ST:
+            -   id: mixed-line-ending # :ST:
+                args: [--fix=lf] # :ST:
+            -   id: check-yaml # :ST:
+            -   id: check-toml # :ST:
+            -   id: check-xml # :ST:
+            -   id: check-merge-conflict # :ST:
+            # blocks big files by mistake; files tracked by Git LFS are skipped
+            -   id: check-added-large-files # :ST:
+                args: [--maxkb=1000] # :ST:
+    -   repo: https://github.com/psf/black-pre-commit-mirror # :ST:
+        rev: 26.12.0 # :ST:
+        hooks: # :ST:
+            -   id: black # :ST:
+    -   repo: https://github.com/astral-sh/ruff-pre-commit # :ST:
+        rev: v0.17.7 # :ST:
+        hooks: # :ST:
+            -   id: ruff-check # :ST:
+                args: [--fix] # :ST:
+    # v18 matches the clang-format that Ubuntu 24.04 installs in the image
+    -   repo: https://github.com/pre-commit/mirrors-clang-format # :ST:
+        rev: v18.1.8 # :ST:
+        hooks: # :ST:
+            -   id: clang-format # :ST:
+                types_or: [c, c++, cuda] # :ST:
+# --- Project additions ---

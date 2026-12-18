@@ -1,0 +1,24 @@
+# .editorconfig: same indentation and line endings in every editor and every language.
+
+# --- Baseline ---
+# :ST: this is the top-level file; don't look in parent folders
+root = true
+
+# :ST: every file: 4 spaces, LF line endings, UTF-8, final newline, no trailing spaces
+[*]
+indent_style = space
+indent_size = 4
+end_of_line = lf
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# :ST: Markdown uses two trailing spaces as a line break
+[*.md]
+trim_trailing_whitespace = false
+
+# :ST: Makefiles only work with real tabs
+[Makefile]
+indent_style = tab
+
+# --- Project additions ---

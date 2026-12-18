@@ -1,0 +1,26 @@
+# requirements.txt: exact Python package pins, installed into the image by the Dockerfile.
+# --- Baseline ---
+# same versions as .pre-commit-config.yaml, so VS Code and the commit hook agree
+black==26.12.0 # :ST:
+ruff==0.17.7 # :ST:
+pre-commit==4.7.0 # :ST:
+# "tldr <command>" shows short, example-first help for any Linux command
+tldr==3.4.4 # :ST:
+# --- Project additions ---
+# Ubuntu's own copies are too old for the VS Code Black add-on, which then fails to start
+attrs==26.1.0 # :SP:
+typing_extensions==4.16.0 # :SP:
+# NumPy stays on 1.26: ROS 2 Jazzy's own packages are built against it
+numpy==1.26.4 # :SP:
+PyYAML==6.0.5 # :SP:
+# plots and scoreboard (evaluation/)
+matplotlib==3.9.2 # :SP:
+# same pytest as the navigation project, which runs beside ROS 2 without trouble
+pytest==8.3.3 # :SP:
+# MPC: plans the arm's next moves
+casadi==3.8.2 # :SP:
+# RL: the network is tiny, so it trains on the processor. The CPU wheel saves several GB
+--extra-index-url https://download.pytorch.org/whl/cpu # :SP:
+torch==2.8.0+cpu # :SP:
+gymnasium==1.2.3 # :SP:
+stable-baselines3==2.7.1 # :SP:

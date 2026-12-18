@@ -1,0 +1,48 @@
+// devcontainer.json: tells VS Code how to build, open and set up this project's container.
+{
+    // --- Baseline ---
+    // VS Code's label only. The Docker container's short name goes in Project additions:
+    // one container: "runArgs": ["--name", "patrol"]. Several: use compose.yaml (see README).
+    "name": "${localWorkspaceFolderBasename}", // :ST:
+    // same UID as your WSL user, so files made in the container aren't owned by root
+    "remoteUser": "ubuntu", // :ST:
+    // after each (re)build: refresh apt lists, then install the ROS deps in every package.xml
+    // (skipped until the project has a src/ folder)
+    "onCreateCommand": "[ ! -d src ] || (sudo apt-get update && rosdep update && rosdep install --from-paths src --ignore-src -y -r)", // :ST:
+    // then switch on Git LFS and the pre-commit hook
+    "postCreateCommand": "git lfs install && pre-commit install", // :ST:
+    "customizations": { // :ST:
+        "vscode": { // :ST:
+            "extensions": [ // :ST:
+                "ms-python.python", // :ST:
+                "ms-python.black-formatter", // :ST:
+                "charliermarsh.ruff", // :ST:
+                "ms-vscode.cpptools", // :ST:
+                "redhat.vscode-yaml", // :ST:
+                "tamasfe.even-better-toml", // :ST:
+                "EditorConfig.EditorConfig" // :ST:
+                // --- Project additions ---
+            ] // :ST:
+        } // :ST:
+    }, // :ST:
+    // --- Project additions ---
+    // replaces the template's "build" line, which can't name the image. Runs on Windows at every
+    // start: a few seconds when nothing changed. If the build fails (offline, or a mistake in the
+    // Dockerfile), the log says so and the last good image is used. No double quotes in here:
+    // Windows breaks them
+    "initializeCommand": "docker build -t fault-tolerant-controllers-broken-elbow -f .devcontainer/Dockerfile . || docker image inspect --format BUILD_FAILED_using_last_good_image fault-tolerant-controllers-broken-elbow", // :SP:
+    "image": "fault-tolerant-controllers-broken-elbow", // :SP:
+    "runArgs": [ // :SP:
+        // the container's name in Docker Desktop
+        "--name", "10-controllers", // :SP:
+        // ROS 2 passes messages through shared memory; Docker allows only 64 MB
+        "--shm-size=512m", // :SP:
+        // Gazebo and RViz draw their windows on Windows through WSLg
+        "-v", "/run/desktop/mnt/host/wslg/.X11-unix:/tmp/.X11-unix" // :SP:
+    ], // :SP:
+    "containerEnv": { // :SP:
+        "DISPLAY": ":0", // :SP:
+        // the container can't share image memory with the screen; without this, windows stay empty
+        "QT_X11_NO_MITSHM": "1" // :SP:
+    } // :SP:
+}

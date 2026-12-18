@@ -1,0 +1,40 @@
+// settings.json: editor behaviour for this project: format on save, rulers, formatters, linters.
+{
+    // --- Baseline ---
+    "editor.formatOnSave": true, // :ST:
+    "editor.insertSpaces": true, // :ST:
+    "editor.tabSize": 4, // :ST:
+    "editor.detectIndentation": false, // :ST:
+    "files.eol": "\n", // :ST:
+    "files.insertFinalNewline": true, // :ST:
+    "files.trimTrailingWhitespace": true, // :ST:
+    // keep ROS build output out of search and the file watcher
+    "search.exclude": { "build": true, "install": true, "log": true }, // :ST:
+    "files.watcherExclude": { // :ST:
+        "**/build/**": true, // :ST:
+        "**/install/**": true, // :ST:
+        "**/log/**": true // :ST:
+    }, // :ST:
+    "[python]": { // :ST:
+        "editor.defaultFormatter": "ms-python.black-formatter", // :ST:
+        "editor.rulers": [99] // :ST:
+    }, // :ST:
+    "[cpp]": { "editor.defaultFormatter": "ms-vscode.cpptools", "editor.rulers": [100] }, // :ST:
+    "[rust]": { "editor.rulers": [100] }, // :ST:
+    // use the pinned versions from requirements.txt, not the extensions' bundled copies
+    "black-formatter.importStrategy": "fromEnvironment", // :ST:
+    "ruff.importStrategy": "fromEnvironment", // :ST:
+    // let Python autocomplete see rclpy and the other ROS 2 modules
+    "python.analysis.extraPaths": ["/opt/ros/jazzy/lib/python3.12/site-packages"], // :ST:
+    // C++: format with .clang-format, lint with .clang-tidy, find ROS 2 headers
+    "C_Cpp.formatting": "clangFormat", // :ST:
+    "C_Cpp.clang_format_style": "file", // :ST:
+    "C_Cpp.clang_format_path": "/usr/bin/clang-format", // :ST:
+    "C_Cpp.codeAnalysis.clangTidy.enabled": true, // :ST:
+    "C_Cpp.codeAnalysis.clangTidy.path": "/usr/bin/clang-tidy", // :ST:
+    "C_Cpp.default.cppStandard": "c++17", // :ST:
+    "C_Cpp.default.includePath": ["${workspaceFolder}/**", "/opt/ros/jazzy/include/**"], // :ST:
+    // --- Project additions ---
+    // show the arm model with XML colours
+    "files.associations": { "*.xacro": "xml" } // :SP:
+}
