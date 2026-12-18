@@ -1,0 +1,226 @@
+<?xml version="1.0"?>
+<!-- arm.urdf.xacro: one 4-joint arm on its block. All ten arms use this file.
+     Live arm: four motors. Still arm: the same shape, frozen in one pose. -->
+<robot name="arm" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- Choices: where it stands, and whether it can move -->
+    <xacro:arg name="place_x" default="0"/>
+    <xacro:arg name="place_y" default="0"/>
+    <xacro:arg name="facing" default="0"/>
+    <xacro:arg name="live" default="true"/>
+    <xacro:arg name="heavy" default="false"/>
+    <xacro:arg name="gazebo" default="false"/>
+    <xacro:arg name="motors_file" default=""/>
+    <!-- Frozen pose: only used by still arms, rad -->
+    <xacro:arg name="still_shoulder" default="0"/>
+    <xacro:arg name="still_elbow" default="0"/>
+
+    <!-- Turn the yes/no choices into 1 and 0, so formulas can use them -->
+    <xacro:macro name="choice" params="name yes">
+        <xacro:if value="${yes}">
+            <xacro:property name="${name}" value="1" scope="global"/>
+        </xacro:if>
+        <xacro:unless value="${yes}">
+            <xacro:property name="${name}" value="0" scope="global"/>
+        </xacro:unless>
+    </xacro:macro>
+    <xacro:choice name="live" yes="$(arg live)"/>
+    <xacro:choice name="heavy" yes="$(arg heavy)"/>
+    <xacro:choice name="gazebo" yes="$(arg gazebo)"/>
+
+    <!-- Numbers: all from params.yaml -->
+    <xacro:arg name="params_file" default="../params.yaml"/>
+    <xacro:property name="params" value="${xacro.load_yaml('$(arg params_file)')}"/>
+    <xacro:property name="arm" value="${params['fixed']['arm']}"/>
+    <xacro:property name="scenarios" value="${params['fixed']['scenarios']}"/>
+    <xacro:property name="half_turn" value="${pi / 2}"/>
+
+    <!-- Colours -->
+    <material name="grey"><color rgba="0.55 0.55 0.55 1"/></material>
+    <material name="teal"><color rgba="0.11 0.62 0.46 1"/></material>
+    <material name="purple"><color rgba="0.50 0.47 0.87 1"/></material>
+    <material name="orange"><color rgba="0.85 0.35 0.19 1"/></material>
+
+    <!-- Macro: mass and inertia, the same about every axis -->
+    <xacro:macro name="inertial" params="mass inertia x:=0">
+        <inertial>
+            <origin xyz="${x} 0 0"/>
+            <mass value="${mass}"/>
+            <inertia ixx="${inertia}" iyy="${inertia}" izz="${inertia}"
+                     ixy="0" ixz="0" iyz="0"/>
+        </inertial>
+    </xacro:macro>
+
+    <!-- Macro: a moving joint on a live arm, the same joint frozen on a still arm -->
+    <xacro:macro name="arm_joint" params="name parent child axis frozen:='0 0 0' xyz:='0 0 0'
+                                          lower:=0 upper:=0">
+        <xacro:property name="endless" value="${lower == upper}"/>
+        <xacro:property name="moving" value="${'continuous' if endless else 'revolute'}"/>
+        <joint name="${name}" type="${moving if live else 'fixed'}">
+            <parent link="${parent}"/>
+            <child link="${child}"/>
+            <origin xyz="${xyz}" rpy="${'0 0 0' if live else frozen}"/>
+            <xacro:if value="${live}">
+                <axis xyz="${axis}"/>
+                <xacro:if value="${endless}">
+                    <limit effort="${arm['max_torque_nm']}"
+                           velocity="${arm['max_speed_rad_s']}"/>
+                </xacro:if>
+                <xacro:unless value="${endless}">
+                    <limit lower="${lower}" upper="${upper}"
+                           effort="${arm['max_torque_nm']}"
+                           velocity="${arm['max_speed_rad_s']}"/>
+                </xacro:unless>
+            </xacro:if>
+        </joint>
+    </xacro:macro>
+
+    <!-- Macro: one motor -->
+    <xacro:macro name="motor" params="name start">
+        <joint name="${name}">
+            <command_interface name="effort"/>
+            <state_interface name="position">
+                <param name="initial_value">${start}</param>
+            </state_interface>
+            <state_interface name="velocity"/>
+            <state_interface name="effort"/>
+        </joint>
+    </xacro:macro>
+
+    <!-- Macro: one shape, used for both looks and collisions -->
+    <xacro:macro name="shape" params="xyz:='0 0 0' rpy:='0 0 0' colour solid:=true **geometry">
+        <visual>
+            <origin xyz="${xyz}" rpy="${rpy}"/>
+            <geometry><xacro:insert_block name="geometry"/></geometry>
+            <material name="${colour}"/>
+        </visual>
+        <xacro:if value="${solid}">
+            <collision>
+                <origin xyz="${xyz}" rpy="${rpy}"/>
+                <geometry><xacro:insert_block name="geometry"/></geometry>
+            </collision>
+        </xacro:if>
+    </xacro:macro>
+
+    <!-- Link: world -->
+    <link name="world"/>
+
+    <!-- Link: block -->
+    <link name="block">
+        <xacro:inertial mass="${arm['block_mass_kg']}" inertia="${arm['block_inertia_kgm2']}"/>
+        <xacro:shape xyz="0 0 ${arm['block_height_m'] / 2}" colour="grey">
+            <geometry>
+                <box size="${arm['block_width_m']} ${arm['block_width_m']} ${arm['block_height_m']}"/>
+            </geometry>
+        </xacro:shape>
+    </link>
+    <joint name="block_to_world" type="fixed">
+        <parent link="world"/>
+        <child link="block"/>
+        <origin xyz="$(arg place_x) $(arg place_y) 0" rpy="0 0 $(arg facing)"/>
+    </joint>
+
+    <!-- Joint 1: base, spins left and right -->
+    <xacro:arm_joint name="base" parent="block" child="turret" axis="0 0 1"
+                     xyz="0 0 ${arm['block_height_m'] + arm['turret_height_m']}"/>
+
+    <!-- Link: turret -->
+    <link name="turret">
+        <xacro:inertial mass="${arm['turret_mass_kg']}" inertia="${arm['turret_inertia_kgm2']}"/>
+        <xacro:shape xyz="0 0 ${-arm['turret_height_m'] / 2}" colour="grey">
+            <geometry>
+                <cylinder radius="${arm['turret_radius_m']}" length="${arm['turret_height_m']}"/>
+            </geometry>
+        </xacro:shape>
+    </link>
+
+    <!-- Joint 2: shoulder, up and down. 0 = level, 90 degrees = straight up -->
+    <xacro:arm_joint name="shoulder" parent="turret" child="link1" axis="0 -1 0"
+                     frozen="0 ${-$(arg still_shoulder)} 0"
+                     lower="${arm['shoulder_min_rad']}" upper="${arm['shoulder_max_rad']}"/>
+
+    <!-- Link: link1. The tube sits to one side, its mass stays in line with the elbow -->
+    <link name="link1">
+        <xacro:inertial mass="${arm['link1_mass_kg']}" inertia="${arm['link_inertia_kgm2']}"
+                        x="${arm['link1_length_m']}"/>
+        <xacro:shape xyz="${arm['link1_length_m'] / 2} ${-arm['link1_side_offset_m']} 0"
+                     rpy="0 ${half_turn} 0" colour="teal">
+            <geometry>
+                <cylinder radius="${arm['link_radius_m']}" length="${arm['link1_length_m']}"/>
+            </geometry>
+        </xacro:shape>
+        <!-- Pin: shoulder end -->
+        <xacro:shape xyz="0 ${-arm['link1_side_offset_m'] / 2} 0" rpy="${half_turn} 0 0"
+                     colour="teal" solid="false">
+            <geometry>
+                <cylinder radius="${arm['link_radius_m']}" length="${arm['link1_side_offset_m']}"/>
+            </geometry>
+        </xacro:shape>
+        <!-- Pin: elbow end -->
+        <xacro:shape xyz="${arm['link1_length_m']} ${-arm['link1_side_offset_m'] / 2} 0"
+                     rpy="${half_turn} 0 0" colour="teal" solid="false">
+            <geometry>
+                <cylinder radius="${arm['link_radius_m']}" length="${arm['link1_side_offset_m']}"/>
+            </geometry>
+        </xacro:shape>
+    </link>
+
+    <!-- Joint 3: elbow, up and down. First half of the ball and socket -->
+    <xacro:arm_joint name="elbow_pitch" parent="link1" child="elbow_ball" axis="0 -1 0"
+                     xyz="${arm['link1_length_m']} 0 0" frozen="0 ${-$(arg still_elbow)} 0"/>
+
+    <!-- Link: elbow ball -->
+    <link name="elbow_ball">
+        <xacro:inertial mass="${arm['elbow_ball_mass_kg']}"
+                        inertia="${arm['elbow_ball_inertia_kgm2']}"/>
+        <xacro:shape colour="orange" solid="false">
+            <geometry><sphere radius="${1.6 * arm['link_radius_m']}"/></geometry>
+        </xacro:shape>
+    </link>
+
+    <!-- Joint 4: elbow, left and right. Second half of the ball and socket -->
+    <xacro:arm_joint name="elbow_side" parent="elbow_ball" child="link2" axis="0 0 1"
+                     lower="${-arm['elbow_side_max_rad']}"
+                     upper="${arm['elbow_side_max_rad']}"/>
+
+    <!-- Link: link2. The heavy scenario hides extra weight at the hand -->
+    <xacro:property name="hidden_kg" value="${heavy * scenarios['heavy_load_kg']}"/>
+    <link name="link2">
+        <xacro:inertial mass="${arm['link2_mass_kg'] + hidden_kg}" inertia="${arm['link_inertia_kgm2']}"
+                        x="${arm['link2_length_m']}"/>
+        <xacro:shape xyz="${arm['link2_length_m'] / 2} 0 0" rpy="0 ${half_turn} 0" colour="purple">
+            <geometry>
+                <cylinder radius="${arm['link_radius_m']}" length="${arm['link2_length_m']}"/>
+            </geometry>
+        </xacro:shape>
+    </link>
+
+    <!-- Link: hand, the point that draws the 8 -->
+    <link name="hand"/>
+    <joint name="hand_to_link2" type="fixed">
+        <parent link="link2"/>
+        <child link="hand"/>
+        <origin xyz="${arm['link2_length_m']} 0 0"/>
+    </joint>
+
+    <!-- Motors: torque in, angles and speeds out. Only the live arm in Gazebo has them -->
+    <xacro:if value="${live * gazebo}">
+        <ros2_control name="motors" type="system">
+            <hardware>
+                <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+            </hardware>
+            <xacro:property name="folded" value="${params['fixed']['figure8']}"/>
+            <xacro:motor name="base" start="0"/>
+            <xacro:motor name="shoulder" start="${radians(folded['folded_shoulder_deg'])}"/>
+            <xacro:motor name="elbow_pitch" start="${radians(folded['folded_elbow_deg'])}"/>
+            <xacro:motor name="elbow_side" start="0"/>
+        </ros2_control>
+        <gazebo>
+            <plugin filename="gz_ros2_control-system"
+                    name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+                <parameters>$(arg motors_file)</parameters>
+            </plugin>
+        </gazebo>
+    </xacro:if>
+
+</robot>
