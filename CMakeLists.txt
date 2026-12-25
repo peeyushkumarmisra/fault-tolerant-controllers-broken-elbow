@@ -35,6 +35,7 @@ add_library(broken_elbow SHARED
     controllers/nn_smc/nn_smc.cpp
     controllers/pid/pid.cpp
     controllers/smc/smc.cpp
+    controllers/smc/whip.cpp
 )
 target_include_directories(broken_elbow PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(broken_elbow PUBLIC Eigen3::Eigen pinocchio::pinocchio yaml-cpp::yaml-cpp)

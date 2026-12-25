@@ -8,6 +8,8 @@
  */
 #pragma once
 
+#include <string>
+
 #include "controllers/shared/params.hpp"
 #include "controllers/shared/types.hpp"
 
@@ -17,12 +19,12 @@ class RescuePath {
   public:
     /**
      * Purpose:    Reads the shape of the pull from params.yaml.
-     * Input:      params.
+     * Input:      params. place, where its four numbers are; a controller can have its own.
      * Output:     None.
      * Complexity: O(1).
      * Hazards:    std::out_of_range if a number is missing.
      */
-    explicit RescuePath(const Params& params);
+    explicit RescuePath(const Params& params, const std::string& place = "tunable.rescue_path");
 
     /**
      * Purpose:    Fixes the start of the pull at the moment of the snap.

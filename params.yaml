@@ -16,10 +16,35 @@ tunable:
         surface_slope: [15.0, 15.0, 15.0, 15.0]  # higher = errors shrink faster
         switch_gain: [15.0, 15.0, 15.0, 15.0]    # higher = rejects bigger pushes, chatters more
         boundary: 0.05                 # higher = smoother torque, looser tracking
-        rescue_surface_slope: [10.0, 10.0]
-        rescue_switch_gain: [20.0, 20.0]
-        rescue_boundary: 10.0
-        rescue_calm: 10.0              # how hard the shoulder fights the dead link's swing
+        rescue_surface_slope: [1.745, 1.745]     # how fast angle errors shrink
+        rescue_switch_gain: [23.0, 23.0]
+        rescue_boundary: 0.433
+        rescue_calm: 12.47             # how hard the shoulder fights the dead link's swing
+        # the whip: at the snap, SMC tries many pulls on a flat arm and follows the best one
+        whip:
+            knots: 9                   # torques it may choose, straight lines in between
+            knot_gap_s: 0.1            # time between them; the whole whip must fit
+            step_s: 0.0025             # time step while trying
+            rounds: 20                 # more = better plan, slower
+            tries: 40                  # pulls per round
+            kept: 6                    # best pulls that shape the next round
+            first_spread: 0.6          # how wide it tries at first, share of the torque limit
+            last_spread: 0.02          # how fine it tries at the end
+            unfinished_cost: 5.0       # per m that link 2 still has to slide
+            too_high_cost: 10.0        # per rad above the highest allowed shoulder angle
+            room_rad: 0.1              # room to keep below the shoulder's limit
+        # if link 2 can't be pulled back in time, a smooth pull instead of the whip
+        pull:
+            target_shoulder_deg: 151.9
+            pull_speed_rad_s: 6.28
+            calm_after_s: 0.488
+            calm_ramp_s: 0.213
+        # after the whip: brake the shoulder and calm the dead link
+        settle:
+            target_shoulder_deg: 90.0
+            pull_speed_rad_s: 4.0
+            calm_after_s: 0.1
+            calm_ramp_s: 0.5
 
     pid:
         kp: [300.0, 400.0, 200.0, 200.0]  # push per rad of error

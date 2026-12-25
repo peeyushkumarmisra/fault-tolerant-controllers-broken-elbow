@@ -15,12 +15,11 @@ namespace {
 constexpr double kHalfTurnDeg = 180.0;
 }
 
-RescuePath::RescuePath(const Params& params)
-    : target_shoulder_(params.number("tunable.rescue_path.target_shoulder_deg") * M_PI /
-                       kHalfTurnDeg),
-      pull_speed_(params.number("tunable.rescue_path.pull_speed_rad_s")),
-      calm_after_(params.number("tunable.rescue_path.calm_after_s")),
-      calm_ramp_(params.number("tunable.rescue_path.calm_ramp_s")) {}
+RescuePath::RescuePath(const Params& params, const std::string& place)
+    : target_shoulder_(params.number(place + ".target_shoulder_deg") * M_PI / kHalfTurnDeg),
+      pull_speed_(params.number(place + ".pull_speed_rad_s")),
+      calm_after_(params.number(place + ".calm_after_s")),
+      calm_ramp_(params.number(place + ".calm_ramp_s")) {}
 
 void RescuePath::start(const ArmState& state) {
     start_q_ = state.q.head<2>();
