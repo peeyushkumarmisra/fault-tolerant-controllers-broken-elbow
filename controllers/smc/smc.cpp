@@ -18,7 +18,10 @@ Smc::Smc(std::shared_ptr<const ArmModel> model, const Params& params)
       rescue_slope_(params.list("tunable.smc.rescue_surface_slope", 2)),
       rescue_switch_(params.list("tunable.smc.rescue_switch_gain", 2)),
       rescue_boundary_(params.number("tunable.smc.rescue_boundary")),
-      rescue_calm_(params.number("tunable.smc.rescue_calm")) {}
+      rescue_calm_(params.number("tunable.smc.rescue_calm")),
+      whip_(*model_, params),
+      pull_(params, "tunable.smc.pull"),
+      settle_(params, "tunable.smc.settle") {}
 
 Vec4 Smc::reach(const ArmState& state, const Target& target, double /*dt*/) {
     const Vec4 error = angle_error(target.q, state.q);
@@ -31,7 +34,33 @@ Vec4 Smc::reach(const ArmState& state, const Target& target, double /*dt*/) {
     return model_->inertia(state.q) * accel + model_->bias(state.q, state.dq);
 }
 
-Vec2 Smc::rescue(const ArmState& state, const RescueTarget& target, double /*dt*/) {
+RescueTarget Smc::way_out(const ArmState& state, double elapsed) {
+    if (elapsed <= 0.0) {
+        whip_.plan(state);
+        base_ = state.q(kBase);
+        pulling_ = false;
+    }
+    if (elapsed < whip_.length()) {
+        const Whip::Moment now = whip_.at(elapsed);
+        RescueTarget out;
+        out.q << base_, now.angle;
+        out.dq << 0.0, now.speed;
+        out.ddq << 0.0, now.accel;
+        return out;
+    }
+    // no whip fits: pull smoothly. After a whip: settle
+    RescuePath& path = whip_.length() > 0.0 ? settle_ : pull_;
+    if (!pulling_) {
+        pulling_ = true;
+        pull_start_ = elapsed;
+        path.start(state);
+    }
+    return path.at(elapsed - pull_start_);
+}
+
+Vec2 Smc::rescue(const ArmState& state, const RescueTarget& /*target*/, double dt) {
+    const RescueTarget target = way_out(state, since_snap_);
+    since_snap_ += dt;
     const Mat4 inertia = model_->inertia(state.q);
     const Vec2 error = angle_error(target.q, state.q.head<2>());
     const Vec2 speed_error = target.dq - state.dq.head<2>();
