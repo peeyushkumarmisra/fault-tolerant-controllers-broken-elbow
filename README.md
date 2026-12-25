@@ -26,7 +26,20 @@ Ten identical arms stand in a regular decagon in Gazebo. Each arm has two links 
 
 When the elbow dies, the forearm is lying on one exact line in space. Because it is there, **nothing else can be there**. That line is the only space we know is empty. So the safest way out is straight back along it, like pulling a sword back into its sheath.
 
-**Score:** how far the dead forearm strays from its own old line, in cm. 0 is perfect. Only the parts outside the safe circle count, because nobody else can be inside it.
+**Measured:** how far the end of link 2 strays from that exact 3D line, in cm. 0 is perfect. It counts from the snap until the end has slid back the full length of the link. After that the arm is safe, so nothing counts.
+
+**Why 100 N m:** it is the most realistic motor limit for this arm's mass and link lengths. Holding the arm straight out takes 31 N m, or 45 N m with the hidden load. Drawing the figure 8 with that load peaks at 49 to 56 N m, so 100 leaves about double.
+
+Every controller gets two scores:
+
+1. **Realistic score.** Tuned with every motor limited to 100 N m: the stray at all three snap points, with the average, best and worst.
+2. **Torque score.** The same tuned version with the limit removed: the closest average, the torque it needs, and whether it gets under 0.5 cm. The torque goes up step by step. When three steps in a row give the same result, more torque won't help, and the lowest one counts.
+
+**To compare:** the lower realistic average is better. Then come the three points, then the torque score.
+
+```bash
+python3 -m evaluation.retrace --torque
+```
 
 ### 2. The other rescue scores
 
@@ -51,7 +64,7 @@ When the elbow dies, the forearm is lying on one exact line in space. Because it
 
 - Same arm, same figure 8, same torque limit, same gate for everyone.
 - The elbow dies at the same three spots for everyone: edge, crossing and centre.
-- The scoreboard shows the **worst** of the three rescues, never the average. One bad rescue is one broken arm.
+- Retracing is compared on the **average** of the three rescues, with the best and worst beside it. The other rescue scores show the **worst**, because one bad rescue is one broken arm.
 
 ## Roadmap
 

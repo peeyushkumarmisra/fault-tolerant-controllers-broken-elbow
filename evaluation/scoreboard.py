@@ -23,6 +23,7 @@ from evaluation.tune import CASES
 RESULTS = ROOT / "results"
 HEADINGS = {
     "crashes": "Crashes (of 3)",
+    "retrace_average_cm": "Off its own line, average (cm)",
     "retrace_worst_cm": "Off its own line, worst (cm)",
     "closest_gap_cm": "Closest pass (cm)",
     "safe_after_s": "Safe after, worst (s)",
@@ -60,11 +61,11 @@ def collect(folder=RESULTS) -> dict:
 
 def summarise(runs: dict) -> dict:
     """
-    Purpose:    One line of the scoreboard: the worst of the three rescues, and the drawing.
+    Purpose:    One line of the scoreboard: the three rescues, and the drawing.
     Input:      runs {case: scores} of one controller.
     Output:     dict with the keys of HEADINGS. None where a run is missing or never got safe.
     Complexity: O(cases).
-    Hazards:    Always the worst rescue, never the average: one bad rescue is one broken arm.
+    Hazards:    Only the retrace also gets an average; everything else shows the worst rescue.
     """
     rescues = [runs[snap] for snap in SNAPS if snap in runs]
     nominal, heavy = runs.get("nominal", {}), runs.get("heavy_load", {})
@@ -75,6 +76,7 @@ def summarise(runs: dict) -> dict:
 
     return {
         "crashes": sum(run["crashed"] for run in rescues) if rescues else None,
+        "retrace_average_cm": worst("retrace_worst_cm", np.mean),
         "retrace_worst_cm": worst("retrace_worst_cm"),
         "closest_gap_cm": worst("closest_gap_cm", min),
         "safe_after_s": worst("safe_after_s"),
