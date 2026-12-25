@@ -1,22 +1,26 @@
 """
 test_retrace.py
-What:  Checks the retrace comparison with known answers, then flies every controller through all
-       three snaps and checks that link 2 goes back along the line it lay on.
+What:  Checks the retrace benchmark with known answers, then flies every controller through all
+       three snaps. The scores are for comparing, so there is no pass mark for them.
 Core:  none
 Shell: the tests
 """
+
+from functools import cache
 
 import numpy as np
 import pytest
 
 from arena.quick_sim import CONTROLLERS, SNAPS
 from controllers.mpc.test_mpc import needs_cpp
-from evaluation.retrace import fly_one, rescue_links, to_table
+from controllers.shared.arm import PARAMS_FILE, load_params
+from evaluation.retrace import best_step, fly_one, rescue_links, to_table
 from evaluation.scores import worst_stray
 from evaluation.test_scores import Limp
 
-# PKM's target: closer than 1 cm to the line
-PASS_MARK_M = 0.01
+PARAMS = load_params()["fixed"]
+RULES = PARAMS["scoring"]
+REALISTIC_NM = 100
 ELBOW, HAND = np.array([0.6, 0.0, 0.8]), np.array([1.4, 0.0, 0.8])
 BACK = np.array([-1.0, 0.0, 0.0])
 
@@ -56,23 +60,41 @@ def test_table_has_average_best_and_worst():
     assert lines[3].startswith("| pid |")
 
 
-@needs_cpp
-@pytest.mark.parametrize("snap", SNAPS)
-def test_a_falling_link_is_far_worse(snap):
-    """Purpose: giving up must score worse than any try, or the comparison means nothing."""
-    assert worst_stray(rescue_links(Limp(), snap))[0] > fly_one(("smc", snap))[0]
+def test_torque_score_stops_when_more_torque_does_not_help():
+    """Purpose: PKM's rule. Three the same: stop, and keep the lowest of them."""
+    steps = [(100, 45.0), (200, 30.0), (400, 11.2), (800, 11.2)]
+    assert best_step(steps, RULES) == (400, 11.2, False)
+    assert best_step([*steps, (1600, 11.2)], RULES) == (400, 11.2, True)
+    # the closest one still counts if more torque made it worse
+    assert best_step([(100, 9.0), (200, 20.0), (400, 20.0), (800, 20.0)], RULES) == (
+        100,
+        9.0,
+        True,
+    )
+
+
+def test_torque_score_stops_under_the_target():
+    """Purpose: the smallest torque that gets there is the score."""
+    assert best_step([(100, 9.0), (200, 0.4)], RULES) == (200, 0.4, True)
+
+
+def test_everyone_gets_the_same_realistic_motor():
+    """Purpose: the realistic score is only fair, and only comparable, at 100 N m."""
+    assert PARAMS["arm"]["max_torque_nm"] == REALISTIC_NM
+
+
+@cache
+def dropped(snap: str) -> float:
+    """Purpose: the stray in m of an arm that gives up at the snap."""
+    return worst_stray(rescue_links(Limp(), snap))[0]
 
 
 @needs_cpp
 @pytest.mark.parametrize("snap", SNAPS)
 @pytest.mark.parametrize("name", CONTROLLERS)
-def test_link2_retraces_its_old_line(name, snap):
-    """Purpose: the headline idea. Link 2 goes back along the exact line where it lay."""
-    result = fly_one((name, snap))
+def test_every_rescue_beats_giving_up(name, snap):
+    """Purpose: flies the whole benchmark. A rescue that loses to doing nothing is broken."""
+    result = fly_one((name, snap, PARAMS_FILE))
     if result is None:
         pytest.skip(f"{name} is not trained yet")
-    gap, came_back = result
-    assert came_back, f"{name} at {snap}: the hand never slid back the full length of link 2"
-    assert (
-        gap <= PASS_MARK_M
-    ), f"{name} at {snap}: {100 * gap:.1f} cm off, allowed {100 * PASS_MARK_M:.1f}"
+    assert result[0] < dropped(snap)

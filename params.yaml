@@ -133,7 +133,10 @@ fixed:
         link2_mass_kg: 1.5             # sits at the hand
         link_inertia_kgm2: 5.0         # same about every axis
         gravity_m_s2: 9.8
-        max_torque_nm: 50.0            # every joint
+        # 100 is the realistic limit for this arm's mass and link lengths. Holding it straight out
+        # takes 31 N m, or 45 with the hidden load, and drawing the 8 with that load peaks at
+        # 49 to 56. So 100 leaves about double
+        max_torque_nm: 100.0           # every joint
         # size and looks
         link_radius_m: 0.04
         link1_side_offset_m: 0.12      # lets link 2 hang past link 1
@@ -201,6 +204,12 @@ fixed:
         torque_limit_share: 0.99       # above this share of the limit counts as "at the limit"
         slow_share: 99.0               # percentile for the slowest compute times
         log_every_steps: 5
+        # torque score: the limit is raised step by step
+        retrace_target_cm: 0.5         # average stray to get under
+        torque_step: 2.0               # each limit is this many times the last one
+        same_stray_cm: 0.1             # strays this close count as the same
+        same_in_a_row: 3               # this many the same: more torque won't help, so stop
+        torque_steps_max: 25
 
     seeds:
         nn_smc: 1
