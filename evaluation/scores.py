@@ -43,8 +43,8 @@ def gap_between(a, b, c, d) -> float:
 
 def retrace_error(elbow0, hand0, elbow, hand, shoulder, safe_radius: float, points: int) -> float:
     """
-    Purpose:    How far the dead link has left its own line. When the elbow died, the link was
-                lying on that line, so it is the only space we know is empty.
+    Purpose:    How far the whole dead link is from its own line right now, for RL's reward.
+                The benchmark is worst_stray.
     Input:      elbow0, hand0 (3,) m at the snap. elbow, hand (3,) m now. shoulder (3,) m.
                 safe_radius m. points to check along the link.
     Output:     float m: the worst point that is still outside the safe circle. 0 = perfect.
@@ -60,6 +60,29 @@ def retrace_error(elbow0, hand0, elbow, hand, shoulder, safe_radius: float, poin
     travelled = np.maximum((link[outside] - hand0) @ along, 0.0)
     closest = hand0 + travelled[:, None] * along
     return float(np.linalg.norm(link[outside] - closest, axis=1).max())
+
+
+def worst_stray(links) -> tuple[float, bool]:
+    """
+    Purpose:    The benchmark. At the snap, link 2 lies on one exact 3D line. How far does its
+                end, the hand, stray from that line on the way back?
+    Input:      links (rows, 2, 3) m: elbow and hand, the first row at the snap.
+    Output:     float m, the biggest stray until the hand has slid back the full length of
+                link 2. 0 = perfect. What happens after that doesn't count.
+                bool, True if the hand did get that far.
+    Complexity: O(rows).
+    Hazards:    If the hand never slides back that far, the whole run counts. The line starts at
+                the old hand, so pushing past it counts as straying.
+    """
+    links = np.asarray(links, dtype=float)
+    elbow0, hand0 = links[0]
+    length = np.linalg.norm(elbow0 - hand0)
+    along = (elbow0 - hand0) / length
+    away = links[:, 1] - hand0
+    slid = away @ along
+    gaps = np.linalg.norm(away - np.maximum(slid, 0.0)[:, None] * along, axis=1)
+    done = np.flatnonzero(slid >= length)
+    return float(gaps[: done[0] + 1].max() if done.size else gaps.max()), done.size > 0
 
 
 def drawing_scores(log, arm: Arm) -> dict:
@@ -85,7 +108,7 @@ def rescue_scores(log, arm: Arm, params: dict) -> dict:
     Purpose:    How well the dead link was saved.
     Input:      log, rows from the snap onwards. arm. params.
     Output:     dict: crashed bool, closest_gap_cm (between surfaces), retrace_worst_cm,
-                retrace_usual_cm, safe_after_s (None if never), final_sway_rad_s.
+                safe_after_s (None if never), final_sway_rad_s.
     Complexity: O(rows).
     Hazards:    Only checks the next arm, which is the closest one.
     """
@@ -108,21 +131,11 @@ def rescue_scores(log, arm: Arm, params: dict) -> dict:
     last_out = np.flatnonzero(outside)[-1] + 1 if outside.any() else 0
     safe_after = float(time[min(last_out, len(time) - 1)]) if settled else None
 
-    strays = np.array(
-        [
-            retrace_error(
-                *ends[0], elbow, hand, shoulder, rules["safe_radius_m"], rules["link_points"]
-            )
-            for elbow, hand in ends
-        ]
-    )
-    leaving = strays[outside] if outside.any() else np.zeros(1)
     final = time > time[-1] - rules["final_window_s"]
     return {
         "crashed": bool(min(gaps) < thickness),
         "closest_gap_cm": 100 * float(min(gaps) - thickness),
-        "retrace_worst_cm": 100 * float(leaving.max()),
-        "retrace_usual_cm": 100 * float(np.sqrt((leaving**2).mean())),
+        "retrace_worst_cm": 100 * worst_stray(ends)[0],
         "safe_after_s": safe_after,
         "final_sway_rad_s": float(np.abs(dq[final][:, 2:]).max()),
     }

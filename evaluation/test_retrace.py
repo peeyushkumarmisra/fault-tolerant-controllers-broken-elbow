@@ -11,15 +11,14 @@ import pytest
 
 from arena.quick_sim import CONTROLLERS, SNAPS
 from controllers.mpc.test_mpc import needs_cpp
-from controllers.shared.arm import load_params
-from evaluation.retrace import fly_one, rescue_links, to_table, worst_stray
+from evaluation.retrace import fly_one, rescue_links, to_table
+from evaluation.scores import worst_stray
 from evaluation.test_scores import Limp
 
-# PROVISIONAL pass mark: half of link 2's thickness. What the motors can reach is not known yet
-PASS_MARK = load_params()["fixed"]["arm"]["link_radius_m"]
+# PKM's target: closer than 1 cm to the line
+PASS_MARK_M = 0.01
 ELBOW, HAND = np.array([0.6, 0.0, 0.8]), np.array([1.4, 0.0, 0.8])
 BACK = np.array([-1.0, 0.0, 0.0])
-WHOLE_LINK = 9
 
 
 def slide(sideways: float) -> np.ndarray:
@@ -29,11 +28,10 @@ def slide(sideways: float) -> np.ndarray:
     return np.stack([ELBOW + move, HAND + move], axis=1)
 
 
-@pytest.mark.parametrize("points", [1, WHOLE_LINK])
-def test_known_answers(points):
+def test_known_answers():
     """Purpose: a perfect slide scores 0, and leaving the line in 3D scores exactly that much."""
-    assert worst_stray(slide(0.0), points) == (pytest.approx(0.0, abs=1e-12), True)
-    assert worst_stray(slide(0.1), points) == (pytest.approx(0.1), True)
+    assert worst_stray(slide(0.0)) == (pytest.approx(0.0, abs=1e-12), True)
+    assert worst_stray(slide(0.1)) == (pytest.approx(0.1), True)
 
 
 def test_no_safe_circle():
@@ -48,13 +46,6 @@ def test_pushing_forward_and_never_coming_back():
     gap, came_back = worst_stray(pushed)
     assert gap == pytest.approx(0.3)
     assert not came_back
-
-
-def test_whole_link_sees_a_turning_link():
-    """Purpose: a hand on the line is not enough when the whole link is scored."""
-    turned = np.stack([[ELBOW, HAND], [HAND + [0.0, 0.8, 0.0], HAND]])
-    assert worst_stray(turned, 1)[0] == pytest.approx(0.0)
-    assert worst_stray(turned, WHOLE_LINK)[0] == pytest.approx(0.8)
 
 
 def test_table_has_average_best_and_worst():
@@ -82,4 +73,6 @@ def test_link2_retraces_its_old_line(name, snap):
         pytest.skip(f"{name} is not trained yet")
     gap, came_back = result
     assert came_back, f"{name} at {snap}: the hand never slid back the full length of link 2"
-    assert gap <= PASS_MARK, f"{name} at {snap}: {100 * gap:.1f} cm off, allowed {100 * PASS_MARK:.1f}"
+    assert (
+        gap <= PASS_MARK_M
+    ), f"{name} at {snap}: {100 * gap:.1f} cm off, allowed {100 * PASS_MARK_M:.1f}"

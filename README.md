@@ -26,7 +26,13 @@ Ten identical arms stand in a regular decagon in Gazebo. Each arm has two links 
 
 When the elbow dies, the forearm is lying on one exact line in space. Because it is there, **nothing else can be there**. That line is the only space we know is empty. So the safest way out is straight back along it, like pulling a sword back into its sheath.
 
-**Score:** how far the dead forearm strays from its own old line, in cm. 0 is perfect. Only the parts outside the safe circle count, because nobody else can be inside it.
+**Score:** how far the end of link 2 strays from that exact 3D line, in cm. 0 is perfect, and under 1 cm is the target. It counts from the snap until the end has slid back the full length of the link. After that the arm is safe, so nothing counts.
+
+Each controller gets a score at all three snap points, and the average decides:
+
+```bash
+python3 -m evaluation.retrace
+```
 
 ### 2. The other rescue scores
 
@@ -51,7 +57,7 @@ When the elbow dies, the forearm is lying on one exact line in space. Because it
 
 - Same arm, same figure 8, same torque limit, same gate for everyone.
 - The elbow dies at the same three spots for everyone: edge, crossing and centre.
-- The scoreboard shows the **worst** of the three rescues, never the average. One bad rescue is one broken arm.
+- Retracing is compared on the **average** of the three rescues, with the best and worst beside it. The other rescue scores show the **worst**, because one bad rescue is one broken arm.
 
 ## Roadmap
 

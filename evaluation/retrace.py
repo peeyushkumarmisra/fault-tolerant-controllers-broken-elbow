@@ -1,8 +1,8 @@
 """
 retrace.py
-What:  The main comparison: how far link 2 strays from the exact line it lay on when the elbow
-       died, at the three snap points, with the average, best and worst of each controller.
-Core:  stray, worst_stray, to_table
+What:  The benchmark: how far the end of link 2 strays from the exact line it lay on when the
+       elbow died, at the three snap points, with the average, best and worst per controller.
+Core:  to_table; the measurement itself is scores.worst_stray
 Shell: rescue_links, fly_one, main (they run flights and print)
 
 python3 -m evaluation.retrace
@@ -15,46 +15,9 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 from arena.quick_sim import CONTROLLERS, SNAPS, QuickSim, fly, make_controller
-from evaluation.scores import AT, columns
+from evaluation.scores import AT, columns, worst_stray
 
 CM = 100
-# points spread along link 2 that are scored, counted from the hand. 1 = only the hand
-SCORED_POINTS = 1
-
-
-def stray(links, points: int = SCORED_POINTS):
-    """
-    Purpose:    Distance from link 2 to its old line, at every moment. No safe circle.
-    Input:      links (rows, 2, 3) m: elbow and hand, the first row at the snap. points to score.
-    Output:     gaps (rows,) m, the worst scored point. slid (rows,) m, how far the hand has come
-                back along the line.
-    Complexity: O(rows x points).
-    Hazards:    The line starts at the old hand, so pushing past it counts as straying.
-    """
-    links = np.asarray(links, dtype=float)
-    elbow0, hand0 = links[0]
-    along = (elbow0 - hand0) / np.linalg.norm(elbow0 - hand0)
-    share = np.linspace(0, 1, points)[:, None]
-    hands, elbows = links[:, None, 1], links[:, None, 0]
-    away = hands + share * (elbows - hands) - hand0
-    travelled = np.maximum(away @ along, 0.0)
-    gaps = np.linalg.norm(away - travelled[..., None] * along, axis=-1).max(axis=1)
-    return gaps, (links[:, 1] - hand0) @ along
-
-
-def worst_stray(links, points: int = SCORED_POINTS) -> tuple[float, bool]:
-    """
-    Purpose:    One number for one rescue. 0 = a perfect retrace.
-    Input:      links and points, as in stray.
-    Output:     float m, the biggest stray until the hand has slid back one full link length.
-                After that the arm has to fold away, so nothing counts any more.
-                bool, True if the hand did get that far.
-    Complexity: O(rows x points).
-    Hazards:    If the hand never slides back that far, the whole run counts.
-    """
-    gaps, slid = stray(links, points)
-    done = np.flatnonzero(slid >= np.linalg.norm(links[0][0] - links[0][1]))
-    return float(gaps[: done[0] + 1].max() if done.size else gaps.max()), done.size > 0
 
 
 def rescue_links(controller, snap: str) -> np.ndarray:

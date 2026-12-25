@@ -91,7 +91,8 @@ def test_scoreboard_shows_the_worst_rescue():
     bad = good | {"crashed": True, "retrace_worst_cm": 30.0, "closest_gap_cm": -1.0}
     line = summarise({"edge": good, "crossing": bad, "centre": good})
     assert (line["crashes"], line["retrace_worst_cm"], line["closest_gap_cm"]) == (1, 30.0, -1.0)
-    assert "| pid | 1 | 30.00 | -1.00 |" in to_markdown({"pid": line})
+    assert line["retrace_average_cm"] == pytest.approx((1.0 + 30.0 + 1.0) / 3)
+    assert "| pid | 1 | 10.67 | 30.00 | -1.00 |" in to_markdown({"pid": line})
 
 
 class Limp:
