@@ -8,3 +8,10 @@ smc:
         edge: 89.4
         crossing: 36.4
         centre: 3.4
+
+lqr:
+    max_torque_nm: 100.0
+    worst_stray_cm:
+        edge: 89.9
+        crossing: 36.5
+        centre: 3.1

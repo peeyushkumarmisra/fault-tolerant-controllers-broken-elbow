@@ -5,7 +5,6 @@
  * Shell: the tests
  */
 #include "controllers/h_infinity/h_infinity.hpp"
-#include "controllers/lqr/lqr.hpp"
 #include "controllers/shared/test_arm.hpp"
 
 namespace elbow {
@@ -18,10 +17,11 @@ TEST(HInfinity, TooSmallGammaThrows) {
     EXPECT_THROW(HInfinity(test_arm(), greedy), std::runtime_error);
 }
 
-// with the same costs, planning for pushes must make it stiffer than LQR
+// with the same costs, planning for pushes must make it stiffer than LQR. With a huge gamma it
+// plans for no pushes at all, and that is LQR
 TEST(HInfinity, IsStifferThanLqr) {
     const Params params = test_params();
-    Lqr lqr(test_arm(), params);
+    HInfinity lqr(test_arm(), test_params_with("        gamma: 5.0 ", "        gamma: 1.0e6 "));
     HInfinity robust(test_arm(), params);
     Target target;
     target.q = Figure8(params).pose(0.25);
