@@ -24,6 +24,7 @@ add_library(broken_elbow SHARED
     controllers/shared/arm_model.cpp
     controllers/shared/bridge.cpp
     controllers/shared/controller.cpp
+    controllers/shared/flat_arm.cpp
     controllers/shared/params.cpp
     controllers/shared/rescue_path.cpp
     controllers/shared/riccati.cpp
@@ -32,6 +33,7 @@ add_library(broken_elbow SHARED
     controllers/computed_torque/computed_torque.cpp
     controllers/h_infinity/h_infinity.cpp
     controllers/lqr/lqr.cpp
+    controllers/lqr/planned_pull.cpp
     controllers/nn_smc/nn_smc.cpp
     controllers/pid/pid.cpp
     controllers/smc/smc.cpp
