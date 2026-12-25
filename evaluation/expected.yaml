@@ -1,0 +1,10 @@
+# expected.yaml: what each controller should score, to compare a Gazebo run with.
+
+# Worst stray in cm at each snap, measured in the quick simulator on 2026-12-25.
+# These are never measurements from Gazebo.
+smc:
+    max_torque_nm: 100.0           # the torque limit these numbers belong to
+    worst_stray_cm:
+        edge: 89.4
+        crossing: 36.4
+        centre: 3.4
